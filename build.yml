@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    strategy:
+      matrix: {os: [windows-latest, macos-latest]}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+      - if: runner.os == 'Windows'
+        run: pyinstaller --noconfirm --onefile --noconsole --name NDownloader --icon app/icon.ico --add-data "app/ui;ui" --collect-all yt_dlp app/main.py
+      - if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --windowed --name NDownloader --icon app/icon.icns --add-data "app/ui:ui" --collect-all yt_dlp app/main.py
+          cd dist && ditto -c -k --keepParent NDownloader.app NDownloader-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NDownloader-${{ runner.os }}
+          path: |
+            dist/NDownloader.exe
+            dist/NDownloader-mac.zip
